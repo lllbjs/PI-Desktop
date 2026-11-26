@@ -639,26 +639,37 @@ window; opening a normal panel afterward must still work.
   3. Click the second (resumed) `explorer` node. Verify a second tab opens
      labeled `explorer#2`, both tabs coexist, and each can be activated,
      drag-reordered, and closed via ×, middle-click, or Delete.
-  4. In the resumed tab, verify the conversation reads `user: first prompt`,
-     delegate rows, `user: follow-up prompt`, delegate rows — the same
-     message-list language as the main transcript (user bubbles, tool rows,
-     thinking rows, markdown answers).
-  5. Verify the composer at the foot is a disabled two-row textarea whose
-     placeholder reads the read-only hint, in every supported locale.
+  4. In the resumed tab, verify that the two Task prompts each start a turn
+     with its own process disclosure and visible answer. Switch among Flat,
+     Commands first, and Fully folded in Settings → Conversation. Verify the
+     same layout updates live in both transcripts, without a new response.
+     Check reasoning visibility, automatic folding, and that reopening a
+     process restores manually opened child rows. Search for a tool result
+     in a collapsed group and verify its owning tab reveals the match.
+  5. Verify the footer matches the main composer shell, but offers only the
+     localized read-only hint, recorded model/reasoning metadata when known,
+     and Stop while the delegate is stoppable. It has no picker, editable
+     field, plug-in slot, attachment control, or send action. Stop a running
+     delegate and verify the request names only that delegate.
   6. Wait for the failed delegate to settle, open its tab, and verify the
      ended tab persists until manually closed.
   7. Switch to another session and back. Verify the tabs are restored per
+  8. Drag the panel narrower and wider, then maximize it. Verify prompts and
+     replies reflow without a fixed pixel-width cap or horizontal clipping;
+     a wrapped Task prompt shows the fold button only when it exceeds six lines.
      session and closed tabs stay closed.
 - **Expected**: No auto-open on delegate start; N subagents = N coexisting
   closable tabs with deduplicated `name#n` labels; the tab body is the
   delegation's user/assistant message stream with follow-up prompts as user
-  turns; the composer is disabled with the in-field hint and has no send
-  path; ended delegates' tabs persist until closed; tabs are session-scoped.
+  turns; the footer is display-only except for an explicitly scoped stop;
+  ended delegates’ tabs persist until closed; tabs and disclosure choices
+  are independent of the main transcript and of other delegates.
 - **Specs linked**: `04-ux/08-component-spec.md` (delegation tab),
   `04-ux/09-interaction-patterns.md` (work panel tabs)
 - **Acceptance**: Quality
 - **Milestone**: M6
-- **Status**: Draft
+- **Status**: Renderer user path automated in `apps/desktop/test/subagent-conversation-user-path.test.mjs`;
+  full work-panel tab lifecycle remains a manual scenario.
 
 ## E2E-119: Parallel subagents report back without entering the parent's context
 
@@ -3659,6 +3670,27 @@ plugin-form fixtures in an isolated temporary directory at runtime.
 - **Milestone**: Maintenance.
 - **Status**: Automated by `apps/desktop/test/plugin-mcp.test.mjs` (held-open
   reply case); no live app process required.
+
+## E2E-MCP-HTTP-legacy-SSE — An HTTP+SSE-only server connects through the compatibility path (issue #2528)
+
+- **Preconditions**: A local mock server speaks only the 2024-11-05 HTTP+SSE
+  transport: `GET /mcp` opens an event stream and announces
+  `/messages?session=…`; `POST /mcp` answers `405` (repeat with `404` and
+  `400`). No provider credentials needed.
+- **Steps**: Configure the server with the `http` transport and an
+  `authorization` header; connect, discover the tools, and call one. Close the
+  client. Repeat with an endpoint on another origin, with `401` from the POST,
+  and with a server that rejects both POST and GET.
+- **Expected**: Handshake, discovery, and the call succeed over the event
+  stream, every message goes to the announced endpoint with the configured
+  header, and closing the client ends the stream. A cross-origin endpoint is
+  refused before any message is posted, `401` does not fall back, and a server
+  speaking neither transport reports the original `HTTP_ERROR` status.
+- **Specs**: 07-plugins/01-plugin-system §12.2; ADR 0038.
+- **Acceptance**: HTTP transport integration and the main-process MCP handshake.
+- **Milestone**: Maintenance.
+- **Status**: Automated by `apps/desktop/test/mcp-legacy-sse.test.mjs`; no live
+  app process required.
 
 ## E2E-IME-escape: Composition cancellation preserves drafts
 
